@@ -70,7 +70,7 @@ h1 {
 }
 .row .fill {
   height: 100%;
-  background: #ff5a36;
+  background: linear-gradient(90deg, #3b82f6, #5b9bff);
   transition: width 0.4s;
 }
 .row .val {
@@ -91,8 +91,8 @@ button.q {
   margin: 4px 6px 4px 0;
 }
 button.q:hover {
-  background: #fff0ec;
-  border-color: #ff5a36;
+  background: #e8f0ff;
+  border-color: #3b82f6;
 }
 .ans {
   background: rgba(59, 130, 246, 0.22);
