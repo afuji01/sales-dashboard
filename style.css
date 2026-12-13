@@ -2,7 +2,12 @@
 body {
   margin: 0;
   font-family: "Yu Gothic UI", Meiryo, system-ui, sans-serif;
-  background: #f4f6fb;
+  /* 背景画像：Unsplash（Gantavya Bhatt 氏の写真、Unsplash License）。星空と湖の夜景 */
+  background-color: #0b1033;
+  background-image: url("bg-nature.jpg");
+  background-size: cover;
+  background-position: center 60%; /* 星空と、地平線の光・湖が入る位置 */
+  background-attachment: fixed;
   color: #1d2433;
 }
 .wrap {
@@ -12,7 +17,9 @@ body {
 }
 h1 {
   font-size: 24px;
-  margin: 0 0 4px;
+  margin: 0 0 12px;
+  color: #fff; /* 背景が濃い青なので白字 */
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 .muted {
   color: #657089;
@@ -26,11 +33,18 @@ h1 {
   margin-bottom: 16px;
 }
 .card {
-  background: #fff;
-  border: 1px solid #e2e6ef;
+  /* 背景画像（濃い青のネットワーク図）に合わせた、半透明の紺色 */
+  background: rgba(14, 22, 64, 0.78);
+  border: 1px solid rgba(110, 160, 255, 0.35);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  color: #e8eeff;
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 16px;
+}
+.card .muted {
+  color: #9fb3e0;
 }
 .kpi b {
   display: block;
@@ -49,7 +63,7 @@ h1 {
 }
 .row .track {
   flex: 1;
-  background: #eef1f8;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   height: 22px;
   overflow: hidden;
@@ -81,8 +95,8 @@ button.q:hover {
   border-color: #ff5a36;
 }
 .ans {
-  background: #eef6ff;
-  border-left: 5px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.22);
+  border-left: 5px solid #5b9bff;
   padding: 12px 16px;
   border-radius: 8px;
   margin-top: 10px;
