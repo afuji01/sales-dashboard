@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>売上ダッシュボード（成果物見本）</title>
+<style>
+  body { margin: 0; font-family: "Yu Gothic UI", Meiryo, system-ui, sans-serif; background: #f4f6fb; color: #1d2433; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .muted { color: #657089; font-size: 13px; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #e2e6ef; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
+  .kpi b { display: block; font-size: 24px; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px; }
+  .row .lab { width: 70px; flex: none; }
+  .row .track { flex: 1; background: #eef1f8; border-radius: 6px; height: 22px; overflow: hidden; }
+  .row .fill { height: 100%; background: #ff5a36; transition: width .4s; }
+  .row .val { width: 90px; text-align: right; flex: none; }
+  select, button.q { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #cdd3e2; background: #fff; }
+  button.q { cursor: pointer; margin: 4px 6px 4px 0; }
+  button.q:hover { background: #fff0ec; border-color: #ff5a36; }
+  .ans { background: #eef6ff; border-left: 5px solid #3b82f6; padding: 12px 16px; border-radius: 8px; margin-top: 10px; min-height: 24px; }
+  .src { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-bottom: 16px; background: #eef1f8; color: #44506b; }
+  .src.aws { background: #e8f7ee; color: #1d6b3d; }
+  .src.warn { background: #fff4e0; color: #8a5a00; }
+  .src button { font: inherit; font-size: 12px; padding: 2px 10px; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="sales-data.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+const yen = (n) => "¥" + n.toLocaleString("ja-JP");
+
+// データの読み込み。
+//  - config.js の API_URL があれば、AWS（Lambda → S3）から読む
+//  - API_URL が空、または読み込みに失敗したときは、sales-data.js の固定データを表示する
+// status: "static"（固定データ） / "loading" / "aws"（AWSから取得） / "fallback"（AWSに失敗→固定データ）
+function useSalesData() {
+  const apiUrl = (window.PORTFOLIO_CONFIG || {}).API_URL;
+  const fallback = window.SALES_DATA || [];
+  const [state, setState] = useState({
+    rows: apiUrl ? [] : fallback,
+    status: apiUrl ? "loading" : "static",
+    updated: null,
+    error: null,
+  });
+  const [tick, setTick] = useState(0);   // 「再読み込み」ボタンで増やす
+
+  useEffect(() => {
+    if (!apiUrl) return;
+    let cancelled = false;
+    setState((s) => ({ ...s, status: "loading", error: null }));
+    fetch(apiUrl, { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then((json) => {
+        if (!Array.isArray(json.rows)) throw new Error("rows がありません");
+        if (!cancelled) setState({ rows: json.rows, status: "aws", updated: json.updated, error: null });
+      })
+      .catch((e) => {
+        if (!cancelled) setState({ rows: fallback, status: "fallback", updated: null, error: String(e.message || e) });
+      });
+    return () => { cancelled = true; };
+  }, [apiUrl, tick]);
+
+  return [state, () => setTick((t) => t + 1)];
+}
+
+// 部品0: データの取得元の表示
+function SourceNote({ state, reload }) {
+  const upd = state.updated ? new Date(state.updated).toLocaleString("ja-JP") : "";
+  if (state.status === "aws")
+    return (
+      <div className="src aws">
+        ☁️ データ元: AWS（Lambda → S3）。Databricks の集計結果（更新: {upd}）
+        <button onClick={reload}>再読み込み</button>
+      </div>
+    );
+  if (state.status === "loading") return <div className="src">AWS（Lambda → S3）から読み込み中…</div>;
+  if (state.status === "fallback")
+    return (
+      <div className="src warn">
+        ⚠️ AWS から読み込めなかったため、固定データ（sales-data.js）を表示しています（理由: {state.error}）
+        <button onClick={reload}>再試行</button>
+      </div>
+    );
+  return (
+    <div className="src">
+      データ元: 固定データ（sales-data.js ← Databricks Goldテーブル gold_sales_monthly の出力）。AWS と連携するには、config.js の API_URL を設定
+    </div>
+  );
+}
+
+// 部品1: 横棒グラフ（props で data を受け取る）
+function BarChart({ data }) {
+  const max = Math.max(...data.map((d) => d.value), 1);
+  return data.map((d) => (
+    <div className="row" key={d.label}>
+      <span className="lab">{d.label}</span>
+      <div className="track"><div className="fill" style={{ width: (d.value / max) * 100 + "%" }} /></div>
+      <span className="val">{yen(d.value)}</span>
+    </div>
+  ));
+}
+
+// 表示中のデータ（AWS から来た値でも固定データでも）から、回答文を作る。
+// ※ 本物のLLMではなく、集計結果から文章を組み立てる簡易版。本番はAPI経由でLLMを呼ぶ。
+function makeAnswers(rows) {
+  const yenS = (n) => "¥" + Math.round(n).toLocaleString("ja-JP");
+  const sum = (key) => Object.entries(rows.reduce((m, d) => ((m[d[key]] = (m[d[key]] || 0) + d.sales), m), {}));
+  const prods = sum("product").sort((a, b) => b[1] - a[1]);
+  const months = sum("month").sort((a, b) => a[0].localeCompare(b[0]));
+  if (!prods.length || !months.length) return {};
+  const total = prods.reduce((n, p) => n + p[1], 0);
+  const [topP, topV] = prods[0];
+  const [lowP, lowV] = prods[prods.length - 1];
+  const best = months.reduce((x, y) => (y[1] > x[1] ? y : x));
+  let up = null;
+  for (let i = 1; i < months.length; i++) {
+    const g = months[i][1] - months[i - 1][1];
+    if (!up || g > up.g) up = { m: months[i][0], from: months[i - 1][0], g };
+  }
+  const last = months[months.length - 1], prev = months[months.length - 2];
+  return {
+    "どの商品に注力すべき？":
+      `${topP}の売上が全商品で最大（${yenS(topV)}、全体の${Math.round((topV / total) * 100)}%）です。在庫確保と販促の優先度を最も高くすることを提案します。`,
+    "売上が伸びている月は？":
+      `売上が最も高いのは${best[0]}（${yenS(best[1])}）です。` +
+      (up && up.g > 0 ? `前月からの伸びが最大なのは${up.m}（${up.from}比 +${yenS(up.g)}）です。` : "前月から伸びた月はありません。") +
+      (prev ? `直近の${last[0]}は、前月比 ${last[1] >= prev[1] ? "+" : "-"}${yenS(Math.abs(last[1] - prev[1]))} です。` : ""),
+    改善点を教えて:
+      `${lowP}は売上が${yenS(lowV)}と最も小さく、貢献度が低めです。${topP}などの売れ筋とのセット販売で客単価を上げる施策が考えられます。`,
+  };
+}
+
+// 部品2: AIに質問（表示中のデータから回答を作って表示）
+function AskAI({ rows }) {
+  const [q, setQ] = useState(null);
+  const answers = useMemo(() => makeAnswers(rows), [rows]);
+  return (
+    <div className="card">
+      <h3>🤖 AIアシスタントに質問</h3>
+      {Object.keys(answers).map((k) => (
+        <button className="q" key={k} onClick={() => setQ(k)}>{k}</button>
+      ))}
+      <div className="ans">{q && answers[q] ? answers[q] : "上の質問ボタンを押してください"}</div>
+    </div>
+  );
+}
+
+function App() {
+  const [data, reload] = useSalesData();
+  const all = data.rows;
+  const products = useMemo(() => [...new Set(all.map((d) => d.product))], [all]);
+  const [product, setProduct] = useState("ALL");          // state: 選択中の商品
+
+  const filtered = product === "ALL" ? all : all.filter((d) => d.product === product);
+  const total = filtered.reduce((n, d) => n + d.sales, 0);
+
+  const byMonth = Object.entries(filtered.reduce((m, d) => ((m[d.month] = (m[d.month] || 0) + d.sales), m), {}))
+    .map(([label, value]) => ({ label, value }))
+    .sort((a, b) => a.label.localeCompare(b.label));   // AWS から来るデータも、月の順に並べる
+  const byProduct = Object.entries(all.reduce((m, d) => ((m[d.product] = (m[d.product] || 0) + d.sales), m), {}))
+    .map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+
+  return (
+    <div className="wrap">
+      <h1>売上ダッシュボード</h1>
+      <SourceNote state={data} reload={reload} />
+
+      <div className="card">
+        商品で絞り込み：
+        <select value={product} onChange={(e) => setProduct(e.target.value)}>
+          <option value="ALL">すべて</option>
+          {products.map((p) => <option key={p}>{p}</option>)}
+        </select>
+      </div>
+
+      <div className="kpis">
+        <div className="card kpi"><span className="muted">売上合計</span><b>{yen(total)}</b></div>
+        <div className="card kpi"><span className="muted">対象月数</span><b>{byMonth.length}</b></div>
+        <div className="card kpi"><span className="muted">表示商品</span><b>{product === "ALL" ? products.length + "種" : product}</b></div>
+      </div>
+
+      <div className="card"><h3>月別売上</h3><BarChart data={byMonth} /></div>
+      <div className="card"><h3>商品別売上（全期間）</h3><BarChart data={byProduct} /></div>
+      <AskAI rows={all} />
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
