@@ -1,0 +1,120 @@
+/* portfolio（売上ダッシュボード）の見た目。index.html から読み込む */
+body {
+  margin: 0;
+  font-family: "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  background: #f4f6fb;
+  color: #1d2433;
+}
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+.muted {
+  color: #657089;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #e2e6ef;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.kpi b {
+  display: block;
+  font-size: 24px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.row .lab {
+  width: 70px;
+  flex: none;
+}
+.row .track {
+  flex: 1;
+  background: #eef1f8;
+  border-radius: 6px;
+  height: 22px;
+  overflow: hidden;
+}
+.row .fill {
+  height: 100%;
+  background: #ff5a36;
+  transition: width 0.4s;
+}
+.row .val {
+  width: 90px;
+  text-align: right;
+  flex: none;
+}
+select,
+button.q {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #cdd3e2;
+  background: #fff;
+}
+button.q {
+  cursor: pointer;
+  margin: 4px 6px 4px 0;
+}
+button.q:hover {
+  background: #fff0ec;
+  border-color: #ff5a36;
+}
+.ans {
+  background: #eef6ff;
+  border-left: 5px solid #3b82f6;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-top: 10px;
+  min-height: 24px;
+}
+.src {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background: #eef1f8;
+  color: #44506b;
+}
+.src.aws {
+  background: #e8f7ee;
+  color: #1d6b3d;
+}
+.src.warn {
+  background: #fff4e0;
+  color: #8a5a00;
+}
+.src button {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
